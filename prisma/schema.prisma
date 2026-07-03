@@ -1,0 +1,99 @@
+// Hotel AI Assistant - Database Schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum RoomStatus {
+  AVAILABLE
+  OCCUPIED
+  MAINTENANCE
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  CHECKED_IN
+  CHECKED_OUT
+}
+
+model RoomCategory {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String   @db.Text
+  basePrice   Float
+  capacity    Int
+  amenities   String   @db.Text // JSON string of amenities
+  imageUrl    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  rooms    Room[]
+  bookings Booking[]
+}
+
+model Room {
+  id         String     @id @default(uuid())
+  roomNumber String     @unique
+  floor      Int        @default(1)
+  categoryId String
+  status     RoomStatus @default(AVAILABLE)
+  notes      String?    @db.Text
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  category RoomCategory @relation(fields: [categoryId], references: [id])
+  bookings Booking[]
+
+  @@index([categoryId])
+  @@index([status])
+}
+
+model Booking {
+  id           String        @id @default(uuid())
+  bookingRef   String        @unique // Human-readable reference like "BK-20260101-001"
+  guestName    String
+  guestEmail   String?
+  guestPhone   String
+  checkInDate  DateTime
+  checkOutDate DateTime
+  categoryId   String
+  roomId       String?
+  numberOfGuests Int         @default(1)
+  totalPrice   Float
+  specialRequests String?    @db.Text
+  status       BookingStatus @default(PENDING)
+  source       String        @default("DASHBOARD") // "DASHBOARD" or "VAPI"
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  category RoomCategory @relation(fields: [categoryId], references: [id])
+  room     Room?        @relation(fields: [roomId], references: [id])
+
+  @@index([categoryId])
+  @@index([roomId])
+  @@index([status])
+  @@index([checkInDate, checkOutDate])
+}
+
+model HotelSettings {
+  id                 String @id @default(uuid())
+  hotelName          String @default("Grand Hotel")
+  hotelAddress       String @default("123 Main Street")
+  hotelPhone         String @default("+1-555-0100")
+  hotelEmail         String @default("info@grandhotel.com")
+  checkInTime        String @default("15:00")
+  checkOutTime       String @default("11:00")
+  cancellationPolicy String @db.Text
+  welcomeMessage     String @db.Text
+  currency           String @default("USD")
+  taxRate            Float  @default(12.0)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
